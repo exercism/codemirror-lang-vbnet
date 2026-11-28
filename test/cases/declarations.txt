@@ -1,0 +1,125 @@
+# Imports and options
+
+Option Strict On
+Imports System
+Imports System.Collections.Generic
+Imports SCG = System.Collections.Generic
+
+==>
+
+Program(OptionStatement(Option,Identifier,On),ImportsStatement(Imports,QualifiedName(Identifier)),ImportsStatement(Imports,QualifiedName(Identifier,".",Identifier,".",Identifier)),ImportsStatement(Imports,Definition(Identifier),"=",QualifiedName(Identifier,".",Identifier,".",Identifier)))
+
+# Module with a function
+
+Public Module Leap
+    Public Function IsLeapYear(ByVal year As Integer) As Boolean
+        Return year Mod 4 = 0
+    End Function
+End Module
+
+==>
+
+Program(ModuleDeclaration(Modifier,Module,Definition(Identifier),ClassBody(FunctionDeclaration(Modifier,Function,Definition(Identifier),ParamList("(",Parameter(ParameterModifier,Definition(Identifier),As,PredefinedType),")"),As,PredefinedType,Block(ReturnStatement(Return,BinaryExpression(BinaryExpression(Identifier,Mod,Number),"=",Number))),End,Function)),End,Module))
+
+# Class with a constructor, fields and a generic method
+
+Public Class Robot
+    Private ReadOnly _name As String
+    Private Shared count, total As Integer
+
+    Public Sub New(name As String)
+        _name = name
+    End Sub
+
+    Private Shared Function Swap(Of T)(ByRef a As T, b As T) As T
+        Return b
+    End Function
+End Class
+
+==>
+
+Program(ClassDeclaration(Modifier,Class,Definition(Identifier),ClassBody(FieldDeclaration(Modifier,Modifier,VariableDeclarator(Definition(Identifier),As,PredefinedType)),FieldDeclaration(Modifier,Modifier,VariableDeclarator(Definition(Identifier)),",",VariableDeclarator(Definition(Identifier),As,PredefinedType)),SubDeclaration(Modifier,Sub,New,ParamList("(",Parameter(Definition(Identifier),As,PredefinedType),")"),Block(AssignmentStatement(Identifier,"=",Identifier)),End,Sub),FunctionDeclaration(Modifier,Modifier,Function,Definition(Identifier),TypeParameters("(",Of,TypeParameter(Definition(Identifier)),")"),ParamList("(",Parameter(ParameterModifier,Definition(Identifier),As,NamedType(TypeName(Identifier))),",",Parameter(Definition(Identifier),As,NamedType(TypeName(Identifier))),")"),As,NamedType(TypeName(Identifier)),Block(ReturnStatement(Return,Identifier)),End,Function)),End,Class))
+
+# Auto properties and a property with accessors
+
+Public Class Account
+    Public Property Balance As Decimal
+    Public ReadOnly Property Owner As String = "nobody"
+    Public Property Limit As Integer
+        Get
+            Return _limit
+        End Get
+        Set(value As Integer)
+            _limit = value
+        End Set
+    End Property
+End Class
+
+==>
+
+Program(ClassDeclaration(Modifier,Class,Definition(Identifier),ClassBody(PropertyDeclaration(Modifier,Property,Definition(Identifier),As,PredefinedType),PropertyDeclaration(Modifier,Modifier,Property,Definition(Identifier),As,PredefinedType,"=",String),PropertyDeclaration(Modifier,Property,Definition(Identifier),As,PredefinedType,AccessorList(Accessor(Get,Block(ReturnStatement(Return,Identifier)),End,Get),Accessor(Set,ParamList("(",Parameter(Definition(Identifier),As,PredefinedType),")"),Block(AssignmentStatement(Identifier,"=",Identifier)),End,Set)),End,Property)),End,Class))
+
+# Enum with values and an attribute
+
+<Flags>
+Public Enum Allergen
+    Eggs = 1
+    Peanuts = 2
+    Cats
+End Enum
+
+==>
+
+Program(EnumDeclaration(AttributeList("<",Attribute(TypeName(Identifier)),">"),Modifier,Enum,Definition(Identifier),EnumBody(EnumMember(Definition(Identifier),"=",Number),EnumMember(Definition(Identifier),"=",Number),EnumMember(Definition(Identifier))),End,Enum))
+
+# Structure, interface and implements
+
+Public Interface IShape
+    Function Area() As Double
+    ReadOnly Property Name As String
+End Interface
+
+Public Structure Square
+    Implements IShape
+    Public Function Area() As Double Implements IShape.Area
+        Return 1
+    End Function
+End Structure
+
+==>
+
+Program(InterfaceDeclaration(Modifier,Interface,Definition(Identifier),InterfaceBody(FunctionSignature(Function,Definition(Identifier),ParamList("(",")"),As,PredefinedType),PropertySignature(Modifier,Property,Definition(Identifier),As,PredefinedType)),End,Interface),StructureDeclaration(Modifier,Structure,Definition(Identifier),ClassBody(ImplementsStatement(Implements,NamedType(TypeName(Identifier))),FunctionDeclaration(Modifier,Function,Definition(Identifier),ParamList("(",")"),As,PredefinedType,Implements,NamedType(TypeName(Identifier),".",TypeName(Identifier)),Block(ReturnStatement(Return,Number)),End,Function)),End,Structure))
+
+# MustOverride member
+
+Public MustInherit Class Shape
+    Public MustOverride Function Area() As Double
+End Class
+
+==>
+
+Program(ClassDeclaration(Modifier,Modifier,Class,Definition(Identifier),ClassBody(MustOverrideDeclaration(Modifier,MustOverride,Function,Definition(Identifier),ParamList("(",")"),As,PredefinedType)),End,Class))
+
+# Namespace
+
+Namespace Exercism.Tracks
+    Public Class Track
+    End Class
+End Namespace
+
+==>
+
+Program(NamespaceDeclaration(Namespace,QualifiedName(Identifier,".",Identifier),NamespaceBody(ClassDeclaration(Modifier,Class,Definition(Identifier),ClassBody,End,Class)),End,Namespace))
+
+# Extension method with a qualified attribute
+
+Module Extensions
+    <System.Runtime.CompilerServices.Extension()>
+    Public Function Twice(ByVal s As String) As String
+        Return s & s
+    End Function
+End Module
+
+==>
+
+Program(ModuleDeclaration(Module,Definition(Identifier),ClassBody(FunctionDeclaration(AttributeList("<",Attribute(TypeName(Identifier),".",TypeName(Identifier),".",TypeName(Identifier),".",TypeName(Identifier),ArgList("(",")")),">"),Modifier,Function,Definition(Identifier),ParamList("(",Parameter(ParameterModifier,Definition(Identifier),As,PredefinedType),")"),As,PredefinedType,Block(ReturnStatement(Return,BinaryExpression(Identifier,"&",Identifier))),End,Function)),End,Module))

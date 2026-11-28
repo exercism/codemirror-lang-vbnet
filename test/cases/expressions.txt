@@ -1,0 +1,144 @@
+# Operators and precedence
+
+Sub Main()
+    x = -2 ^ 2 + 3 * 4 \ 2 Mod 3 & "s"
+    b = Not a AndAlso c OrElse d Is Nothing
+    c = a IsNot Nothing And b <> 1
+    d = 1 << 3
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(AssignmentStatement(Identifier,"=",BinaryExpression(BinaryExpression(UnaryExpression("-",BinaryExpression(Number,"^",Number)),"+",BinaryExpression(BinaryExpression(BinaryExpression(Number,"*",Number),"\\",Number),Mod,Number)),"&",String)),AssignmentStatement(Identifier,"=",BinaryExpression(BinaryExpression(NotExpression(Not,Identifier),AndAlso,Identifier),OrElse,BinaryExpression(Identifier,Is,Nothing))),AssignmentStatement(Identifier,"=",BinaryExpression(BinaryExpression(Identifier,IsNot,Nothing),And,BinaryExpression(Identifier,CompareOp,Number))),AssignmentStatement(Identifier,"=",BinaryExpression(Number,"<<",Number))),End,Sub))
+
+# Calls, members and generics
+
+Sub Main()
+    Console.WriteLine(xs.Cast(Of Integer)().Sum())
+    Dim d As New Dictionary(Of String, List(Of Integer))()
+    Dim n = Integer.Parse("1")
+    Dim s = String.Join(", ", parts)
+    Dim c = Char.IsLetter(ch)
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(ExpressionStatement(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",CallExpression(MemberExpression(CallExpression(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),TypeArguments("(",Of,PredefinedType,")")),ArgList("(",")")),".",PropertyName(Identifier)),ArgList("(",")")),")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),As,New,NamedType(TypeName(Identifier),TypeArguments("(",Of,PredefinedType,",",NamedType(TypeName(Identifier),TypeArguments("(",Of,PredefinedType,")")),")")),ArgList("(",")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(PredefinedType,".",PropertyName(Identifier)),ArgList("(",String,")")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(PredefinedType,".",PropertyName(Identifier)),ArgList("(",String,",",Identifier,")")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(PredefinedType,".",PropertyName(Identifier)),ArgList("(",Identifier,")"))))),End,Sub))
+
+# Object and collection initializers
+
+Sub Main()
+    Dim xs As New List(Of Integer) From {1, 2, 3}
+    Dim p = New Point With {.X = 1, .Y = 2}
+    Dim a = New With {Key .Name = "x", .Age = 3}
+    Dim jagged = New Integer(5)() {}
+    Dim grid = {{1, 2}, {3, 4}}
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),As,New,NamedType(TypeName(Identifier),TypeArguments("(",Of,PredefinedType,")")),CollectionInitializer(From,ArrayLiteral("{",Number,",",Number,",",Number,"}")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ObjectCreationExpression(New,NamedType(TypeName(Identifier)),ObjectInitializer(With,"{",FieldInitializer(".",PropertyName(Identifier),"=",Number),",",FieldInitializer(".",PropertyName(Identifier),"=",Number),"}")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ObjectCreationExpression(New,ObjectInitializer(With,"{",FieldInitializer(Key,".",PropertyName(Identifier),"=",String),",",FieldInitializer(".",PropertyName(Identifier),"=",Number),"}")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ObjectCreationExpression(New,PredefinedType,ArgList("(",Number,")"),ArgList("(",")"),ArrayLiteral("{","}")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ArrayLiteral("{",ArrayLiteral("{",Number,",",Number,"}"),",",ArrayLiteral("{",Number,",",Number,"}"),"}")))),End,Sub))
+
+# Lambdas
+
+Sub Main()
+    Dim f = Function(x) x * 2
+    Dim g = Sub(x) Console.WriteLine(x)
+    Dim h = Function(a As Integer, b As Integer) As Integer
+                Return a + b
+            End Function
+    xs.ForEach(Sub(x)
+                   total += x
+               End Sub)
+    Dim p = xs.Where(AddressOf IsEven)
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",Lambda(Function,ParamList("(",Parameter(Definition(Identifier)),")"),BinaryExpression(Identifier,"*",Number)))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",Lambda(Sub,ParamList("(",Parameter(Definition(Identifier)),")"),ExpressionStatement(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",Identifier,")")))))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",Lambda(Function,ParamList("(",Parameter(Definition(Identifier),As,PredefinedType),",",Parameter(Definition(Identifier),As,PredefinedType),")"),As,PredefinedType,Block(ReturnStatement(Return,BinaryExpression(Identifier,"+",Identifier))),End,Function))),ExpressionStatement(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",Lambda(Sub,ParamList("(",Parameter(Definition(Identifier)),")"),Block(AssignmentStatement(Identifier,AssignOp,Identifier)),End,Sub),")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",AddressOfExpression(AddressOf,Identifier),")"))))),End,Sub))
+
+# If operator, casts and TypeOf
+
+Sub Main()
+    Dim a = If(x > 0, "pos", "neg")
+    Dim b = If(name, "none")
+    Dim c = CType(o, Integer) + CInt(s) + DirectCast(o, String).Length
+    Dim d = TryCast(o, Robot)
+    Dim e = TypeOf o Is String
+    Dim t = GetType(Integer)
+    Dim n = NameOf(x)
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ConditionalExpression(If,"(",BinaryExpression(Identifier,">",Number),",",String,",",String,")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ConditionalExpression(If,"(",Identifier,",",String,")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",BinaryExpression(BinaryExpression(CastExpression(CType,"(",Identifier,",",PredefinedType,")"),"+",ConversionExpression(ConversionFunction,"(",Identifier,")")),"+",MemberExpression(CastExpression(DirectCast,"(",Identifier,",",PredefinedType,")"),".",PropertyName(Identifier))))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CastExpression(TryCast,"(",Identifier,",",NamedType(TypeName(Identifier)),")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",TypeOfExpression(TypeOf,Identifier,Is,PredefinedType))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",GetTypeExpression(GetType,"(",PredefinedType,")"))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",NameOfExpression(NameOf,"(",Identifier,")")))),End,Sub))
+
+# Tuples and named arguments
+
+Function Pair() As (first As Integer, second As Integer)
+    Dim t = (1, 2)
+    Return Foo(count:=1, (a, b))
+End Function
+
+==>
+
+Program(FunctionDeclaration(Function,Definition(Identifier),ParamList("(",")"),As,TupleType("(",Definition(Identifier),As,PredefinedType,",",Definition(Identifier),As,PredefinedType,")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",TupleExpression("(",Number,",",Number,")"))),ReturnStatement(Return,CallExpression(Identifier,ArgList("(",NamedArgument(ArgumentName(Identifier),":=",Number),",",TupleExpression("(",Identifier,",",Identifier,")"),")")))),End,Function))
+
+# Literals
+
+Sub Main()
+    Dim a = 1_000L + &HFF + &B1010 + 1.5E3 + 2D + 3.0F
+    Dim c = "a"c
+    Dim s = "say ""hi"""
+    Dim b = True AndAlso False
+    Dim i = $"{name}: {value:N2} {{braces}}"
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(Number,"+",Number),"+",Number),"+",Number),"+",Number),"+",Number))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",Character)),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",String)),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",BinaryExpression(BooleanLiteral,AndAlso,BooleanLiteral))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",InterpolatedString(InterpolatedStringStart,Interpolation("{",Identifier,"}"),Interpolation("{",Identifier,FormatSpec,"}"),Escape,Escape,InterpolatedStringEnd)))),End,Sub))
+
+# Queries
+
+Function Q() As Object
+    Return From r In Enumerable.Range(0, 3)
+           From c In cols
+           Where r > c
+           Order By r Descending
+           Select r * c
+End Function
+
+==>
+
+Program(FunctionDeclaration(Function,Definition(Identifier),ParamList("(",")"),As,PredefinedType,Block(ReturnStatement(Return,QueryExpression(FromClause(From,Definition(Identifier),In,CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",Number,",",Number,")"))),FromClause(From,Definition(Identifier),In,Identifier),QueryClause(Where,BinaryExpression(Identifier,">",Identifier)),QueryClause(Order,By,Identifier,Descending),QueryClause(Select,BinaryExpression(Identifier,"*",Identifier))))),End,Function))
+
+# Line continuation
+
+Sub Main()
+    Dim total = xs _
+        .Where(Function(x) x > 0) _
+        .Sum()
+    Dim sum = a +
+        b
+    Dim list = New List(Of String) From {
+        "a",
+        "b"
+    }
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",Lambda(Function,ParamList("(",Parameter(Definition(Identifier)),")"),BinaryExpression(Identifier,">",Number)),")")),".",PropertyName(Identifier)),ArgList("(",")")))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",BinaryExpression(Identifier,"+",Identifier))),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",ObjectCreationExpression(New,NamedType(TypeName(Identifier),TypeArguments("(",Of,PredefinedType,")")),CollectionInitializer(From,ArrayLiteral("{",String,",",String,"}")))))),End,Sub))
+
+# Case-insensitive keywords and keywords as names
+
+public module m
+    function f(text as string) as integer
+        dim key = random.Next(1, 6)
+        return [Select] + key + text.Length
+    end function
+end module
+
+==>
+
+Program(ModuleDeclaration(Modifier,Module,Definition(Identifier),ClassBody(FunctionDeclaration(Function,Definition(Identifier),ParamList("(",Parameter(Definition(Identifier),As,PredefinedType),")"),As,PredefinedType,Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),"=",CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgList("(",Number,",",Number,")")))),ReturnStatement(Return,BinaryExpression(BinaryExpression(Identifier,"+",Identifier),"+",MemberExpression(Identifier,".",PropertyName(Identifier))))),End,Function)),End,Module))

@@ -45,7 +45,7 @@ programItem {
 
 eol { newline | ":" }
 
-OptionStatement { kwOption Identifier Identifier? }
+OptionStatement { kwOption Identifier (Identifier | kwOn)? }
 
 ImportsStatement {
   kwImports importClause ("," importClause)*
@@ -55,7 +55,8 @@ importClause { (Definition "=")? QualifiedName }
 
 QualifiedName { (Identifier | kwGlobal) ("." Identifier)* }
 
-AttributeStatement { AttributeList }
+// An attribute for the whole assembly stands on its own line.
+AttributeStatement { "<" (kwAssembly | kwModule) ":" Attribute ("," Attribute)* ">" }
 
 NamespaceDeclaration {
   kwNamespace QualifiedName eol
@@ -250,7 +251,7 @@ Parameter {
 
 AttributeList { "<" Attribute ("," Attribute)* ">" }
 
-Attribute { ((kwAssembly | kwModule) ":")? attributeName ArgList? }
+Attribute { attributeName ArgList? }
 
 attributeName { TypeName ("." TypeName)* }
 

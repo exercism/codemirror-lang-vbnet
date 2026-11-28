@@ -1,0 +1,147 @@
+# If, ElseIf and Else
+
+Sub Main()
+    If x > 1 Then
+        y = 1
+    ElseIf x < 0 Then
+        y = -1
+    Else
+        y = 0
+    End If
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(IfStatement(If,BinaryExpression(Identifier,">",Number),Then,Block(AssignmentStatement(Identifier,"=",Number)),ElseIfClause(ElseIf,BinaryExpression(Identifier,"<",Number),Then,Block(AssignmentStatement(Identifier,"=",UnaryExpression("-",Number)))),ElseClause(Else,Block(AssignmentStatement(Identifier,"=",Number))),End,If)),End,Sub))
+
+# Single-line If
+
+Sub Main()
+    If x Then Return
+    If x Then y = 1 Else y = 2
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(SingleLineIfStatement(If,Identifier,Then,ReturnStatement(Return)),SingleLineIfStatement(If,Identifier,Then,AssignmentStatement(Identifier,"=",Number),Else,AssignmentStatement(Identifier,"=",Number))),End,Sub))
+
+# Select Case
+
+Function Grade(n As Integer) As String
+    Select Case n
+        Case 1, 2
+            Return "low"
+        Case 3 To 5
+            Return "mid"
+        Case Is > 5
+            Return "high"
+        Case Else
+            Return "none"
+    End Select
+End Function
+
+==>
+
+Program(FunctionDeclaration(Function,Definition(Identifier),ParamList("(",Parameter(Definition(Identifier),As,PredefinedType),")"),As,PredefinedType,Block(SelectStatement(Select,Case,Identifier,CaseClause(Case,Number,",",Number,Block(ReturnStatement(Return,String))),CaseClause(Case,Number,To,Number,Block(ReturnStatement(Return,String))),CaseClause(Case,Is,">",Number,Block(ReturnStatement(Return,String))),CaseClause(Case,Else,Block(ReturnStatement(Return,String))),End,Select)),End,Function))
+
+# For and For Each
+
+Sub Main()
+    For i As Integer = 0 To 10 Step 2
+        Continue For
+    Next i
+    For Each c In word
+        Exit For
+    Next
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(ForStatement(For,Definition(Identifier),As,PredefinedType,"=",Number,To,Number,Step,Number,Block(ContinueStatement(Continue,For)),Next,Identifier),ForEachStatement(For,Each,Definition(Identifier),In,Identifier,Block(ExitStatement(Exit,For)),Next)),End,Sub))
+
+# While and Do loops
+
+Sub Main()
+    While n > 0
+        n -= 1
+    End While
+    Do Until n = 0
+        n \= 2
+    Loop
+    Do
+        n += 1
+    Loop While n < 10
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(WhileStatement(While,BinaryExpression(Identifier,">",Number),Block(AssignmentStatement(Identifier,AssignOp,Number)),End,While),DoStatement(Do,Until,BinaryExpression(Identifier,"=",Number),Block(AssignmentStatement(Identifier,AssignOp,Number)),Loop),DoStatement(Do,Block(AssignmentStatement(Identifier,AssignOp,Number)),Loop,While,BinaryExpression(Identifier,"<",Number))),End,Sub))
+
+# Try, Catch and Finally
+
+Sub Main()
+    Try
+        Throw New ArgumentException("bad")
+    Catch ex As ArgumentException When ex.Message = ""
+        Throw
+    Catch
+    Finally
+        Done()
+    End Try
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(TryStatement(Try,Block(ThrowStatement(Throw,ObjectCreationExpression(New,NamedType(TypeName(Identifier)),ArgList("(",String,")")))),CatchClause(Catch,Definition(Identifier),As,NamedType(TypeName(Identifier)),When,BinaryExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),"=",String),Block(ThrowStatement(Throw))),CatchClause(Catch,Block),FinallyClause(Finally,Block(ExpressionStatement(CallExpression(Identifier,ArgList("(",")"))))),End,Try)),End,Sub))
+
+# Using and With
+
+Sub Main()
+    Using reader As New StringReader(text)
+        With reader
+            .ReadLine()
+        End With
+    End Using
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(UsingStatement(Using,VariableDeclarator(Definition(Identifier),As,New,NamedType(TypeName(Identifier)),ArgList("(",Identifier,")")),Block(WithStatement(With,Identifier,Block(ExpressionStatement(CallExpression(WithMemberExpression(".",PropertyName(Identifier)),ArgList("(",")")))),End,With)),End,Using)),End,Sub))
+
+# Local declarations and ReDim
+
+Sub Main()
+    Dim grid(2, 3) As Integer
+    Dim names() As String = {"a", "b"}
+    Const Limit As Integer = 10
+    Static calls As Integer
+    ReDim Preserve grid(5, 5)
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),ArrayBounds("(",Number,",",Number,")"),As,PredefinedType)),LocalDeclaration(Dim,VariableDeclarator(Definition(Identifier),ArrayBounds("(",")"),As,PredefinedType,"=",ArrayLiteral("{",String,",",String,"}"))),LocalDeclaration(Const,VariableDeclarator(Definition(Identifier),As,PredefinedType,"=",Number)),LocalDeclaration(Modifier,VariableDeclarator(Definition(Identifier),As,PredefinedType)),ReDimStatement(ReDim,Preserve,CallExpression(Identifier,ArgList("(",Number,",",Number,")")))),End,Sub))
+
+# Statements separated by colons
+
+Sub Main()
+    a = 1 : b = 2
+End Sub
+
+==>
+
+Program(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Block(AssignmentStatement(Identifier,"=",Number),":",AssignmentStatement(Identifier,"=",Number)),End,Sub))
+
+# Comments and blank lines
+
+' A comment
+Module M ' trailing
+    ' inside
+
+    Sub Main() ' after
+    End Sub
+End Module
+
+==>
+
+Program(Comment,ModuleDeclaration(Module,Definition(Identifier),Comment,Comment,ClassBody(SubDeclaration(Sub,Definition(Identifier),ParamList("(",")"),Comment,Block,End,Sub)),End,Module))

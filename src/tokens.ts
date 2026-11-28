@@ -26,6 +26,7 @@ const enum Ch {
   ParenL = 40,
   ParenR = 41,
   Comma = 44,
+  Dot = 46,
   Digit0 = 48,
   Digit9 = 57,
   Less = 60,
@@ -156,10 +157,31 @@ function chooseTerm(word: string, end: number, input: InputStream, stack: Stack)
   }
   const keyword = keywords[word];
   if (keyword == null) return Identifier;
-  // A keyword the grammar can't use here is a name, such as `random.Next` or
-  // a property called `Text`.
   if (stack.canShift(keyword) || !stack.canShift(Identifier)) return keyword;
-  return Identifier;
+  // Where the grammar can't use a keyword, an unreserved one such as `Text` or
+  // `Key` is a name, and so is any keyword after a dot, such as `random.Next`.
+  // A reserved keyword anywhere else stays a keyword, so that a half-typed
+  // line doesn't turn the `End Sub` after it into names.
+  if (unreserved.has(word) || afterDot(input)) return Identifier;
+  return keyword;
+}
+
+const unreserved = new Set(
+  ("aggregate ansi assembly async auto await binary by compare custom distinct equals explicit " +
+    "from group infer into isfalse istrue iterator join key mid off order out preserve skip " +
+    "strict take text unicode until where yield ascending descending").split(" "),
+);
+
+// A line can end with the dot, as in `xs.Where(...).` with `Select(...)` on
+// the next line, so line breaks are skipped too.
+function afterDot(input: InputStream) {
+  let offset = -1;
+  for (;;) {
+    const ch = input.peek(offset);
+    if (isSpace(ch) || ch == Ch.Newline || ch == Ch.Return) offset--;
+    else if (ch == Ch.Underscore && isSpace(input.peek(offset - 1))) offset--;
+    else return ch == Ch.Dot;
+  }
 }
 
 // Skips the line break at `offset`, and any blank or comment lines after it,
