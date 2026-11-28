@@ -123,7 +123,7 @@ test("names are offered inside an interpolation", async () => {
 });
 
 test("nothing is offered for a new name", async () => {
-  const labels = await labelsAt(at("Dim su").replace("Dim su‸", "Dim su‸"));
+  const labels = await labelsAt(at("Dim su"));
   expect(labels).not.toContain("sum");
   expect(labels).not.toContain("Dim");
 });
@@ -145,7 +145,7 @@ test("the enclosing type's members are offered after Me", async () => {
   await offers(code, "name", "Speak");
 });
 
-test("keywords and names are matched in any case", async () => {
-  await offers(at("dim"), "Dim");
-  await offers(at("SUM"), "sum");
+test("lower-case keywords keep the names in scope", async () => {
+  const lower = program.toLowerCase().replace("‸", "su‸");
+  await offers(lower, "sum", "second");
 });

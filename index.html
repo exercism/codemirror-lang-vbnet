@@ -9,28 +9,31 @@
     <div id="editor"></div>
     <script type="module">
             import { EditorView, basicSetup } from "codemirror";
+            import { indentUnit } from "@codemirror/language";
             import { vbnet } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `Imports System.Collections.Generic
 
-      true
-      false
+Public Module Raindrops
+    Private ReadOnly Sounds As New Dictionary(Of Integer, String) From {
+        {3, "Pling"},
+        {5, "Plang"},
+        {7, "Plong"}
+    }
 
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+    ' Builds the sound for a number.
+    Public Function Convert(ByVal number As Integer) As String
+        Dim result = String.Join("", Sounds.Where(Function(s) number Mod s.Key = 0) _
+                                           .Select(Function(s) s.Value))
+        If result = "" Then Return number.ToString()
+        Return result
+    End Function
+End Module
+`
 
             new EditorView({
               doc: doc,
-              extensions: [basicSetup, vbnet()],
+              extensions: [basicSetup, vbnet(), indentUnit.of("    ")],
               parent: document.querySelector("#editor"),
             });
     </script>

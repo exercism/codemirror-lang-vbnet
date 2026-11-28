@@ -2,8 +2,8 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-vbnet)
 
-This repo contains the grammar for the Visual Basic language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives the CodeMirror 6 editor a Lezer grammar for Visual Basic (VB.NET), with highlighting, indentation, folding and autocompletion.
+Exercism uses it in the in-browser editor for the Visual Basic track.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,39 +19,53 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-vbnet`
 - Bun: `bun add @exercism/codemirror-lang-vbnet`
 
+## Usage
+
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { vbnet } from "@exercism/codemirror-lang-vbnet";
+
+new EditorView({
+  extensions: [basicSetup, vbnet()],
+  parent: document.body,
+});
+```
+
+Visual Studio indents Visual Basic by four spaces. To match it, add `indentUnit.of("    ")` from `@codemirror/language` to the editor's extensions.
+
+## What it does
+
+- It reads modules, classes, structures, interfaces, enums, namespaces, subs, functions, properties (with or without Get and Set blocks), operators, fields and attributes.
+- It reads every statement block (If, Select Case, For, For Each, While, Do, Try, With, Using, SyncLock), single-line Ifs, lambdas on one line or many, LINQ queries, object and collection initializers, tuples, interpolated strings and generics.
+- It highlights keywords, strings, numbers, comments, declarations, calls, types and operators.
+- It indents the lines inside a block, lines up `End`, `Else`, `Case`, `Catch` and `Next` with the line that opened the block, and folds every block.
+- Its autocompletion offers:
+  - keywords, and snippets for Module, Class, Structure, Enum, Interface, Function, Sub, Sub New, Property, If, ElseIf, For, For Each, While, Do, Select Case, Try, Using, a lambda, Imports and Throw.
+  - the types written as keywords, such as `Integer` and `String`, common .NET types such as `List`, `Dictionary` and `StringBuilder`, and Visual Basic's own functions, such as `CInt` and `Len`.
+  - common .NET members after a dot, such as `WriteLine`, `Select` and `ToString`.
+  - the members of the enclosing type after `Me.`, and an enum's members after its name, as in `Colour.Red`.
+  - the names declared in the file that are in scope at the cursor: types, the members of the enclosing type, parameters, locals, loop variables and lambda parameters.
+
+## How the grammar reads lines and words
+
+A Visual Basic statement ends at the end of its line, unless the line clearly carries on.
+The newline tokenizer in `src/tokens.ts` decides what each line break means:
+
+- If the grammar can end a statement at the line break, the line break ends it.
+- Anywhere else, such as after a comma, an operator, a dot or an open bracket, the line break is skipped like a space. That gives Visual Basic's implicit line continuation.
+- If the next line starts a query clause such as `Where` or `Select`, and the grammar is in a query, the line break is skipped too.
+- If the next line starts a property's `Get` or `Set`, the line break starts the property's body.
+
+A ` _` at the end of a line is always skipped.
+
+Visual Basic keywords ignore case, and many of them can also be names, such as `Text`, `Key` or `random.Next`.
+The word tokenizer in the same file reads a word as a keyword where the grammar can use that keyword.
+Elsewhere, an unreserved keyword such as `Text`, and any keyword after a dot, is read as a name.
+The tokenizer also tells the `If(a, b, c)` operator apart from an `If` statement, and reads `(Of` as the start of a list of type arguments.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
-
-## Resources
-
-- [CodeMirror](https://codemirror.net/docs/)
-- [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
-
-## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
-
-```text
-.
-├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
-├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
-├── index.html (dev server file)
-├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
-└── vite.config.js (vite dev server config)
-```
 
 ## Setup
 
@@ -60,17 +74,24 @@ Run `bun install` to install all dependencies.
 ## Developing
 
 To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders `index.html` with some sample Visual Basic code.
+
+The grammar is in `src/syntax.grammar`, the tokenizers are in `src/tokens.ts`, and the completion is in `src/complete.ts`.
+If `src/tokens.ts` starts to use another term by name, add it to `src/syntax.grammar.terms.d.ts`.
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
+Run `bun run test`. It builds the package and then runs the tests in `test/`.
 
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+- `test/cases/*.txt` hold the grammar tests, in [Lezer's test format](https://lezer.codemirror.net/docs/guide/#running-the-grammar).
+- `test/completion.test.ts` checks what the completion offers at a given position.
+- `test/editor.test.ts` checks highlighting, indentation and folding.
+
+## Resources
+
+- [CodeMirror](https://codemirror.net/docs/)
+- [Lezer](https://lezer.codemirror.net/docs/guide/)
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+Run `bun publish` to publish the package to NPM.
