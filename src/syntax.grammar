@@ -1,30 +1,770 @@
-@top Program { expression* }
+// A Lezer grammar for Visual Basic (VB.NET).
+//
+// A statement ends at the end of its line. `src/tokens.ts` decides what each
+// line break means: it ends the statement when the grammar can end one there,
+// and is skipped like a space everywhere else (after a comma, an operator or an
+// open bracket). That gives VB's implicit line continuation. An explicit ` _`
+// at the end of a line is skipped too.
+//
+// The same file reads words. VB keywords ignore case, and many of them, such as
+// `Next` or `Text`, can also be names. A word is read as a keyword where the
+// grammar can use that keyword, and as a name everywhere else.
 
-@skip { LineComment | whitespace }
+@precedence {
+  initializer,
+  member,
+  call,
+  creation,
+  power @left,
+  prefix,
+  times @left,
+  intdiv @left,
+  modulo @left,
+  plus @left,
+  concat @left,
+  shift @left,
+  compare @left,
+  not,
+  and @left,
+  or @left,
+  xor @left,
+  query,
+  else
+}
 
-expression {
-  literal
+@top Program { programItem? (eol programItem?)* }
+
+programItem {
+  OptionStatement |
+  ImportsStatement |
+  NamespaceDeclaration |
+  typeDeclaration |
+  memberDeclaration |
+  AttributeStatement
+}
+
+eol { newline | ":" }
+
+OptionStatement { kwOption Identifier Identifier? }
+
+ImportsStatement {
+  kwImports importClause ("," importClause)*
+}
+
+importClause { (Definition "=")? QualifiedName }
+
+QualifiedName { (Identifier | kwGlobal) ("." Identifier)* }
+
+AttributeStatement { AttributeList }
+
+NamespaceDeclaration {
+  kwNamespace QualifiedName eol
+  NamespaceBody
+  kwEnd kwNamespace
+}
+
+NamespaceBody { ((NamespaceDeclaration | typeDeclaration)? eol)* }
+
+// Types
+
+typeDeclaration {
+  ClassDeclaration |
+  ModuleDeclaration |
+  StructureDeclaration |
+  InterfaceDeclaration |
+  EnumDeclaration |
+  DelegateDeclaration
+}
+
+declarationStart { AttributeList* Modifier* }
+
+ClassDeclaration {
+  declarationStart kwClass Definition TypeParameters? eol
+  ClassBody
+  kwEnd kwClass
+}
+
+ModuleDeclaration {
+  declarationStart kwModule Definition eol
+  ClassBody
+  kwEnd kwModule
+}
+
+StructureDeclaration {
+  declarationStart kwStructure Definition TypeParameters? eol
+  ClassBody
+  kwEnd kwStructure
+}
+
+ClassBody { (classMember? eol)* }
+
+classMember {
+  InheritsStatement |
+  ImplementsStatement |
+  typeDeclaration |
+  memberDeclaration
+}
+
+InheritsStatement { kwInherits type ("," type)* }
+
+ImplementsStatement { kwImplements type ("," type)* }
+
+InterfaceDeclaration {
+  declarationStart kwInterface Definition TypeParameters? eol
+  InterfaceBody
+  kwEnd kwInterface
+}
+
+InterfaceBody { (interfaceMember? eol)* }
+
+interfaceMember {
+  InheritsStatement |
+  typeDeclaration |
+  SubSignature |
+  FunctionSignature |
+  PropertySignature |
+  EventDeclaration
+}
+
+SubSignature { declarationStart kwSub Definition TypeParameters? ParamList? }
+
+FunctionSignature {
+  declarationStart kwFunction Definition TypeParameters? ParamList? asClause?
+}
+
+PropertySignature { declarationStart kwProperty Definition ParamList? asClause? }
+
+EnumDeclaration {
+  declarationStart kwEnum Definition asClause? eol
+  EnumBody
+  kwEnd kwEnum
+}
+
+EnumBody { (EnumMember? eol)* }
+
+EnumMember { AttributeList* Definition ("=" expression)? }
+
+DelegateDeclaration {
+  declarationStart kwDelegate (kwSub | kwFunction) Definition TypeParameters? ParamList? asClause?
+}
+
+TypeParameters { ofParen kwOf TypeParameter ("," TypeParameter)* ")" }
+
+TypeParameter { (kwIn | kwOut)? Definition (kwAs (type | "{" type ("," type)* "}"))? }
+
+// Members
+
+memberDeclaration {
+  SubDeclaration |
+  FunctionDeclaration |
+  PropertyDeclaration |
+  OperatorDeclaration |
+  EventDeclaration |
+  FieldDeclaration |
+  MustOverrideDeclaration
+}
+
+// A MustOverride member has no body.
+MustOverrideDeclaration {
+  declarationStart kwMustOverride Modifier* (
+    kwSub Definition TypeParameters? ParamList? |
+    kwFunction Definition TypeParameters? ParamList? asClause? |
+    kwProperty Definition ParamList? asClause?
+  )
+}
+
+SubDeclaration {
+  declarationStart kwSub (Definition | kwNew) TypeParameters? ParamList?
+  handlesOrImplements? eol
+  Block
+  kwEnd kwSub
+}
+
+FunctionDeclaration {
+  declarationStart kwFunction Definition TypeParameters? ParamList? asClause?
+  handlesOrImplements? eol
+  Block
+  kwEnd kwFunction
+}
+
+handlesOrImplements {
+  kwImplements creationType ("," creationType)* |
+  kwHandles QualifiedName ("," QualifiedName)*
+}
+
+OperatorDeclaration {
+  declarationStart kwOperator operatorName ParamList asClause? eol
+  Block
+  kwEnd kwOperator
+}
+
+operatorName {
+  "^" | "*" | "/" | "\\" | "+" | "-" | "&" | "=" | CompareOp | "<" | ">" | "<<" | ">>" |
+  kwNot | kwAnd | kwOr | kwXor | kwMod | kwLike | Identifier
+}
+
+// A property with Get and Set blocks starts its body with a special line
+// break, which `src/tokens.ts` emits when the next line starts an accessor.
+PropertyDeclaration {
+  declarationStart kwProperty Definition ParamList? (asNewClause | asClause)? ("=" expression)?
+  (kwImplements creationType ("," creationType)*)?
+  (propertyBodyStart AccessorList kwEnd kwProperty)?
+}
+
+AccessorList { (Accessor? eol)* }
+
+Accessor {
+  declarationStart (kwGet | kwSet) ParamList? eol
+  Block
+  kwEnd (kwGet | kwSet)
+}
+
+EventDeclaration {
+  declarationStart kwEvent Definition (ParamList | asClause)?
+}
+
+FieldDeclaration {
+  (AttributeList* Modifier+ (kwDim | kwConst)? | AttributeList* (kwDim | kwConst))
+  VariableDeclarator ("," VariableDeclarator)*
+}
+
+VariableDeclarator {
+  declaredName (asNewClause | asClause)? ("=" expression)?
+}
+
+declaredName { Definition "?"? ArrayBounds? }
+
+ArrayBounds { "(" bound? ("," bound?)* ")" }
+
+bound { expression (kwTo expression)? }
+
+asClause { kwAs AttributeList* type }
+
+asNewClause { kwAs kwNew creationTail }
+
+ParamList { "(" (Parameter ("," Parameter)*)? ")" }
+
+Parameter {
+  AttributeList* ParameterModifier* declaredName asClause? ("=" expression)?
+}
+
+AttributeList { "<" Attribute ("," Attribute)* ">" }
+
+Attribute { ((kwAssembly | kwModule) ":")? attributeName ArgList? }
+
+attributeName { TypeName ("." TypeName)* }
+
+// Types
+
+type {
+  (PredefinedType | TupleType) "?"? ArrayRank* |
+  NamedType { (kwGlobal ".")? TypeName (TypeArguments | "." TypeName)* "?"? ArrayRank* }
+}
+
+// After `New`, a bracket holds the constructor's arguments, so the type has no
+// array ranks of its own.
+creationType[@name=NamedType] { (kwGlobal ".")? TypeName (!initializer TypeArguments | !initializer "." TypeName)* }
+
+TypeArguments { ofParen kwOf type ("," type)* ")" }
+
+ArrayRank { "(" ","* ")" }
+
+TupleType { "(" tupleTypeElement ("," tupleTypeElement)+ ")" }
+
+tupleTypeElement { (Definition kwAs)? type }
+
+// Statements
+
+Block { (statement? eol)* }
+
+statement {
+  LocalDeclaration |
+  IfStatement |
+  SelectStatement |
+  ForStatement |
+  ForEachStatement |
+  WhileStatement |
+  DoStatement |
+  TryStatement |
+  WithStatement |
+  UsingStatement |
+  SyncLockStatement |
+  simpleStatement
+}
+
+simpleStatement {
+  ReturnStatement |
+  ExitStatement |
+  ContinueStatement |
+  ThrowStatement |
+  ReDimStatement |
+  EraseStatement |
+  YieldStatement |
+  CallStatement |
+  HandlerStatement |
+  RaiseEventStatement |
+  StopStatement |
+  GoToStatement |
+  SingleLineIfStatement |
+  AssignmentStatement |
+  ExpressionStatement
+}
+
+LocalDeclaration {
+  (kwDim | kwConst | Modifier+ (kwDim | kwConst)?)
+  VariableDeclarator ("," VariableDeclarator)*
+}
+
+IfStatement {
+  kwIf expression kwThen? eol
+  Block
+  ElseIfClause*
+  ElseClause?
+  kwEnd kwIf
+}
+
+ElseIfClause { kwElseIf expression kwThen? eol Block }
+
+ElseClause { kwElse eol Block }
+
+SingleLineIfStatement {
+  kwIf expression kwThen simpleStatement (!else kwElse simpleStatement?)?
+}
+
+SelectStatement {
+  kwSelect kwCase? expression eol+
+  CaseClause*
+  kwEnd kwSelect
+}
+
+CaseClause { kwCase caseItem ("," caseItem)* eol Block }
+
+caseItem {
+  kwElse |
+  kwIs? (CompareOp | "<" | ">" | "=") expression |
+  expression (kwTo expression)?
+}
+
+ForStatement {
+  kwFor loopVariable "=" expression kwTo expression (kwStep expression)? eol
+  Block
+  kwNext (expression ("," expression)*)?
+}
+
+ForEachStatement {
+  kwFor kwEach loopVariable kwIn expression eol
+  Block
+  kwNext expression?
+}
+
+loopVariable { Definition asClause? }
+
+WhileStatement {
+  kwWhile expression eol
+  Block
+  (kwEnd kwWhile | kwWend)
+}
+
+DoStatement {
+  kwDo ((kwWhile | kwUntil) expression)? eol
+  Block
+  kwLoop ((kwWhile | kwUntil) expression)?
+}
+
+TryStatement {
+  kwTry eol
+  Block
+  CatchClause*
+  FinallyClause?
+  kwEnd kwTry
+}
+
+CatchClause { kwCatch (Definition asClause?)? (kwWhen expression)? eol Block }
+
+FinallyClause { kwFinally eol Block }
+
+WithStatement { kwWith expression eol Block kwEnd kwWith }
+
+UsingStatement {
+  kwUsing VariableDeclarator ("," VariableDeclarator)* eol
+  Block
+  kwEnd kwUsing
+}
+
+SyncLockStatement { kwSyncLock expression eol Block kwEnd kwSyncLock }
+
+ReturnStatement { kwReturn expression? }
+
+ExitStatement {
+  kwExit (kwSub | kwFunction | kwFor | kwDo | kwWhile | kwSelect | kwTry | kwProperty)
+}
+
+ContinueStatement { kwContinue (kwFor | kwDo | kwWhile) }
+
+ThrowStatement { kwThrow expression? }
+
+ReDimStatement { kwReDim kwPreserve? expression }
+
+EraseStatement { kwErase expression }
+
+YieldStatement { kwYield expression }
+
+CallStatement { kwCall expression }
+
+HandlerStatement { (kwAddHandler | kwRemoveHandler) expression "," expression }
+
+RaiseEventStatement { kwRaiseEvent Identifier ArgList? }
+
+StopStatement { kwStop }
+
+GoToStatement { kwGoTo Identifier }
+
+AssignmentStatement { postfix (AssignOp | "=") expression }
+
+ExpressionStatement { postfix | AwaitExpression }
+
+// Expressions
+
+// A lambda or a query runs to the end of the expression it is in, so neither
+// can be the operand of an operator. `value` is everything else.
+expression[@isGroup=Expression] { value | Lambda | QueryExpression }
+
+value {
+  postfix |
+  BinaryExpression |
+  UnaryExpression |
+  NotExpression |
+  AwaitExpression |
+  AddressOfExpression |
+  TypeOfExpression
+}
+
+postfix {
+  primary |
+  MemberExpression |
+  CallExpression
+}
+
+primary {
+  Identifier |
+  kwMe | kwMyBase | kwMyClass |
+  PredefinedType |
+  literal |
+  ParenthesizedExpression |
+  TupleExpression |
+  ConditionalExpression |
+  CastExpression |
+  ConversionExpression |
+  GetTypeExpression |
+  NameOfExpression |
+  ObjectCreationExpression |
+  ArrayLiteral |
+  WithMemberExpression |
+  kwGlobal
 }
 
 literal {
+  Number |
+  String |
+  Character |
+  InterpolatedString |
   BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+  kwNothing
+}
+
+MemberExpression { postfix !member ("." | "?.") PropertyName }
+
+WithMemberExpression { "." PropertyName }
+
+CallExpression { postfix !call (ArgList | TypeArguments) }
+
+ArgList { "(" argument? ("," argument?)* ")" }
+
+argument { expression | NamedArgument | expression kwTo expression }
+
+NamedArgument { ArgumentName ":=" expression }
+
+ParenthesizedExpression { "(" expression ")" }
+
+TupleExpression { "(" tupleElement ("," tupleElement)+ ")" }
+
+tupleElement { expression | NamedArgument }
+
+ConditionalExpression { kwIfOperator "(" expression "," expression ("," expression)? ")" }
+
+CastExpression { (kwCType | kwDirectCast | kwTryCast) "(" expression "," type ")" }
+
+ConversionExpression { ConversionFunction "(" expression ")" }
+
+GetTypeExpression { kwGetType "(" type ")" }
+
+NameOfExpression { kwNameOf "(" expression ")" }
+
+ObjectCreationExpression { kwNew creationTail }
+
+creationTail {
+  (PredefinedType | creationType | TupleType) "?"? (!creation ArgList)*
+  (!initializer (ObjectInitializer | CollectionInitializer | ArrayLiteral))? |
+  ObjectInitializer
+}
+
+ObjectInitializer { kwWith "{" (FieldInitializer ("," FieldInitializer)*)? "}" }
+
+FieldInitializer { kwKey? ("." PropertyName "=" expression | Identifier) }
+
+CollectionInitializer { kwFrom ArrayLiteral }
+
+ArrayLiteral { "{" (expression ("," expression)*)? "}" }
+
+BinaryExpression {
+  value !power "^" value |
+  value !times ("*" | "/") value |
+  value !intdiv "\\" value |
+  value !modulo kwMod value |
+  value !plus ("+" | "-") value |
+  value !concat "&" value |
+  value !shift ("<<" | ">>") value |
+  value !compare (CompareOp | "<" | ">" | "=" | kwIs | kwIsNot | kwLike) value |
+  value !and (kwAnd | kwAndAlso) value |
+  value !or (kwOr | kwOrElse) value |
+  value !xor kwXor value
+}
+
+UnaryExpression { ("-" | "+") !prefix value }
+
+NotExpression { kwNot !not value }
+
+AwaitExpression { kwAwait !prefix value }
+
+AddressOfExpression { kwAddressOf !prefix value }
+
+TypeOfExpression { kwTypeOf postfix (kwIs | kwIsNot) type }
+
+Lambda {
+  Modifier* kwFunction ParamList (asClause? eol Block kwEnd kwFunction | expression) |
+  Modifier* kwSub ParamList (eol Block kwEnd kwSub | lambdaStatement)
+}
+
+lambdaStatement { AssignmentStatement | ExpressionStatement | ThrowStatement | SingleLineIfStatement }
+
+QueryExpression {
+  (FromClause | AggregateClause) (!query queryClause)*
+}
+
+FromClause { kwFrom rangeVariable (!query "," rangeVariable)* }
+
+AggregateClause { kwAggregate rangeVariable }
+
+rangeVariable { Definition asClause? kwIn value }
+
+queryClause {
+  FromClause |
+  AggregateClause |
+  QueryClause { kwWhere value } |
+  QueryClause { kwSelect queryItem (!query "," queryItem)* } |
+  QueryClause { kwOrder kwBy orderItem (!query "," orderItem)* } |
+  QueryClause { (kwTake | kwSkip) kwWhile? value } |
+  QueryClause { kwDistinct } |
+  QueryClause { kwLet queryItem (!query "," queryItem)* } |
+  QueryClause { kwGroup (queryItem ("," queryItem)*)? kwBy queryItem ("," queryItem)* kwInto queryItem (!query "," queryItem)* } |
+  QueryClause { kwInto queryItem (!query "," queryItem)* } |
+  QueryClause { kwJoin rangeVariable kwOn value kwEquals value }
+}
+
+queryItem { value }
+
+orderItem { value (kwAscending | kwDescending)? }
+
+// Names
+
+Definition { Identifier }
+
+PropertyName { Identifier }
+
+TypeName { Identifier }
+
+ArgumentName { Identifier }
+
+@skip {} {
+  InterpolatedString {
+    interpolatedStart (interpolatedContent | Escape | Interpolation)* interpolatedEnd
+  }
+}
+
+Interpolation { "{" expression ("," expression)? FormatSpec? "}" }
+
+@skip { whitespace | Comment | lineContinuation | softNewline | Directive }
+
+@external tokens newlines from "./tokens" { newline, propertyBodyStart, softNewline }
+
+// `(Of` opens a list of type arguments. Reading it as one token tells it
+// apart from the brackets of an argument list or an array.
+@external tokens ofParens from "./tokens" { ofParen[@name="("] }
+
+@external tokens words from "./tokens" {
+  Identifier,
+  PredefinedType,
+  Modifier,
+  ParameterModifier,
+  ConversionFunction,
+  BooleanLiteral,
+  kwAddHandler[@name=AddHandler],
+  kwAddressOf[@name=AddressOf],
+  kwAggregate[@name=Aggregate],
+  kwAnd[@name=And],
+  kwAndAlso[@name=AndAlso],
+  kwAs[@name=As],
+  kwAscending[@name=Ascending],
+  kwAssembly[@name=Assembly],
+  kwAwait[@name=Await],
+  kwBy[@name=By],
+  kwCall[@name=Call],
+  kwCase[@name=Case],
+  kwCatch[@name=Catch],
+  kwClass[@name=Class],
+  kwConst[@name=Const],
+  kwContinue[@name=Continue],
+  kwCType[@name=CType],
+  kwDelegate[@name=Delegate],
+  kwDescending[@name=Descending],
+  kwDim[@name=Dim],
+  kwDirectCast[@name=DirectCast],
+  kwDistinct[@name=Distinct],
+  kwDo[@name=Do],
+  kwEach[@name=Each],
+  kwElse[@name=Else],
+  kwElseIf[@name=ElseIf],
+  kwEnd[@name=End],
+  kwEnum[@name=Enum],
+  kwEquals[@name=Equals],
+  kwErase[@name=Erase],
+  kwEvent[@name=Event],
+  kwExit[@name=Exit],
+  kwFinally[@name=Finally],
+  kwFor[@name=For],
+  kwFrom[@name=From],
+  kwFunction[@name=Function],
+  kwGet[@name=Get],
+  kwGetType[@name=GetType],
+  kwGlobal[@name=Global],
+  kwGoTo[@name=GoTo],
+  kwGroup[@name=Group],
+  kwHandles[@name=Handles],
+  kwIf[@name=If],
+  kwIfOperator[@name=If],
+  kwImplements[@name=Implements],
+  kwImports[@name=Imports],
+  kwIn[@name=In],
+  kwInherits[@name=Inherits],
+  kwInterface[@name=Interface],
+  kwInto[@name=Into],
+  kwIs[@name=Is],
+  kwIsNot[@name=IsNot],
+  kwJoin[@name=Join],
+  kwKey[@name=Key],
+  kwLet[@name=Let],
+  kwLike[@name=Like],
+  kwLoop[@name=Loop],
+  kwMe[@name=Me],
+  kwMod[@name=Mod],
+  kwMustOverride[@name=MustOverride],
+  kwModule[@name=Module],
+  kwMyBase[@name=MyBase],
+  kwMyClass[@name=MyClass],
+  kwNameOf[@name=NameOf],
+  kwNamespace[@name=Namespace],
+  kwNew[@name=New],
+  kwNext[@name=Next],
+  kwNot[@name=Not],
+  kwNothing[@name=Nothing],
+  kwOf[@name=Of],
+  kwOn[@name=On],
+  kwOperator[@name=Operator],
+  kwOption[@name=Option],
+  kwOr[@name=Or],
+  kwOrder[@name=Order],
+  kwOrElse[@name=OrElse],
+  kwOut[@name=Out],
+  kwPreserve[@name=Preserve],
+  kwProperty[@name=Property],
+  kwRaiseEvent[@name=RaiseEvent],
+  kwReDim[@name=ReDim],
+  kwRemoveHandler[@name=RemoveHandler],
+  kwReturn[@name=Return],
+  kwSelect[@name=Select],
+  kwSet[@name=Set],
+  kwSkip[@name=Skip],
+  kwStep[@name=Step],
+  kwStop[@name=Stop],
+  kwStructure[@name=Structure],
+  kwSub[@name=Sub],
+  kwSyncLock[@name=SyncLock],
+  kwTake[@name=Take],
+  kwThen[@name=Then],
+  kwThrow[@name=Throw],
+  kwTo[@name=To],
+  kwTry[@name=Try],
+  kwTryCast[@name=TryCast],
+  kwTypeOf[@name=TypeOf],
+  kwUntil[@name=Until],
+  kwUsing[@name=Using],
+  kwWend[@name=Wend],
+  kwWhen[@name=When],
+  kwWhere[@name=Where],
+  kwWhile[@name=While],
+  kwWith[@name=With],
+  kwXor[@name=Xor],
+  kwYield[@name=Yield]
 }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  whitespace { $[ \t ﻿]+ }
 
-  IntegerLiteral { digit+ }
+  lineContinuation { "_" $[ \t]* ("'" ![\n]*)? "\r"? "\n" }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  Comment { ("'" | "‘" | "’") ![\n]* }
 
-  BooleanLiteral { "true" | "false" }
+  Directive { "#" $[a-zA-Z] ![\n]* }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  digits { @digit ("_" | @digit)* }
 
-  LineComment { "//" ![\n]* }
+  intSuffix { $[sSiIlL] | $[uU] $[sSiIlL] }
+
+  exponent { $[eE] $[+\-]? @digit+ }
+
+  Number {
+    digits intSuffix? |
+    "&" $[hH] $[0-9a-fA-F_]+ intSuffix? |
+    "&" $[oO] $[0-7_]+ intSuffix? |
+    "&" $[bB] $[01_]+ intSuffix? |
+    digits "." @digit+ exponent? $[fFrRdD@!#]? |
+    digits exponent $[fFrRdD@!#]? |
+    digits $[fFrRdD@!#]
+  }
+
+  String { '"' (!["\n] | '""')* '"' }
+
+  Character { '"' (!["\n] | '""') '"' $[cC] }
+
+  interpolatedStart[@name=InterpolatedStringStart] { '$"' }
+
+  interpolatedContent { (![{}"\n])+ }
+
+  Escape { '""' | "{{" | "}}" }
+
+  interpolatedEnd[@name=InterpolatedStringEnd] { '"' }
+
+  FormatSpec { ":" ![}"\n]* }
+
+  AssignOp { ($[+\-*/\\^&] | "<<" | ">>") "=" }
+
+  CompareOp { "<>" | "<=" | ">=" }
+
+  "(" ")" "{" "}" "," "." "?." ":" ":=" "=" "<" ">" "<<" ">>" "+" "-" "*" "/" "\\" "^" "&" "?"
+
+  @precedence { Number, "&" }
+  @precedence { Character, String }
+  @precedence { Escape, interpolatedEnd }
 }
 
 @detectDelim
