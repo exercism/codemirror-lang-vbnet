@@ -48,11 +48,11 @@ Visual Studio indents Visual Basic by four spaces. To match it, add `indentUnit.
 
 ## How the grammar reads lines and words
 
-A Visual Basic statement ends at the end of its line, unless the line clearly carries on.
+A Visual Basic statement ends at the end of its line. If the line clearly carries on, the statement continues on the next line.
 The newline tokenizer in `src/tokens.ts` decides what each line break means:
 
 - If the grammar can end a statement at the line break, the line break ends it.
-- Anywhere else, such as after a comma, an operator, a dot or an open bracket, the line break is skipped like a space. That gives Visual Basic's implicit line continuation.
+- Anywhere else, such as after a comma, an operator, a dot or an open bracket, the line break is skipped like a space. This is Visual Basic's implicit line continuation.
 - If the next line starts a query clause such as `Where` or `Select`, and the grammar is in a query, the line break is skipped too.
 - If the next line starts a property's `Get` or `Set`, the line break starts the property's body.
 
