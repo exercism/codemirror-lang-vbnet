@@ -55,8 +55,11 @@ function foldBlock(node: SyntaxNode, state: EditorState) {
   }
   let from: number, to: number;
   if (body) {
-    if (body.to <= body.from || !body.prevSibling) return null;
-    from = state.doc.lineAt(body.prevSibling.to).to;
+    // Comments above the first statement come before the body, and fold with it.
+    let opener = body.prevSibling;
+    while (opener && opener.name == "Comment") opener = opener.prevSibling;
+    if (body.to <= body.from || !opener) return null;
+    from = state.doc.lineAt(opener.to).to;
     to = state.doc.lineAt(body.to - 1).to;
   } else {
     from = state.doc.lineAt(node.from).to;

@@ -130,3 +130,31 @@ test("blocks fold up to their End line", () => {
   const module = foldable(state, 0, 8);
   expect(module).toEqual({ from: 8, to: doc.indexOf("End Sub") + 7 });
 });
+
+test("a comment above a body's first line folds with the line that opens the block", () => {
+  const doc = `Module Robots
+    ' Every robot starts here.
+    ' It has no name yet.
+    Sub Start()
+        ' Say something first.
+        Greet()
+    End Sub
+End Module
+
+Namespace Parts
+    ' The only part so far.
+    Public Enum Part
+        Arm
+    End Enum
+End Namespace
+`;
+  const created = EditorState.create({ doc, extensions: [vbnet()] });
+  ensureSyntaxTree(created, doc.length, 5000);
+  const state = created.update({}).state;
+  const folding: string[] = [];
+  for (let i = 1; i <= state.doc.lines; i++) {
+    const line = state.doc.line(i);
+    if (foldable(state, line.from, line.to)) folding.push(line.text.trim());
+  }
+  expect(folding).toEqual(["Module Robots", "Sub Start()", "Namespace Parts", "Public Enum Part"]);
+});

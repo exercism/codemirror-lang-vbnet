@@ -4,11 +4,11 @@ import {
   CompletionContext,
   CompletionResult,
   CompletionSource,
-  completeFromList,
   snippetCompletion as snip,
 } from "@codemirror/autocomplete";
 import { SyntaxNode, NodeWeakMap, IterMode } from "@lezer/common";
 import type { Text } from "@codemirror/state";
+import { completeWords } from "./complete-words";
 
 /// Snippets for the constructs people type most often.
 export const snippets: readonly Completion[] = [
@@ -276,7 +276,7 @@ const members = (
   .split(" ")
   .map((label) => ({ label, type: "method" }));
 
-const keywordList = completeFromList([...snippets, ...keywords, ...types, ...functions]);
+const keywordList = completeWords([...snippets, ...keywords, ...types, ...functions]);
 
 /// Keywords, snippets, Visual Basic's functions and common .NET types,
 /// offered wherever a name could start.
